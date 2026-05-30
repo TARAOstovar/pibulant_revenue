@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;padding:1.5rem;max-width:860px;margin:0 auto;background:transparent}
+h2{font-size:20px;font-weight:500;margin-bottom:.25rem;color:#1a1a1a}
+.sub{font-size:13px;color:#888;margin-bottom:1.5rem}
+.scenario-tabs{display:flex;gap:8px;margin-bottom:1.25rem}
+.tab{padding:.5rem 1rem;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid #e0e0e0;background:#fff;color:#666;transition:all .2s}
+.tab.active-cons{background:#FAEEDA;border-color:#EF9F27;color:#854F0B}
+.tab.active-real{background:#E1F5EE;border-color:#1D9E75;color:#0F6E56}
+.tab.active-opt{background:#EEEDFE;border-color:#7F77DD;color:#534AB7}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+.card{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:1rem 1.25rem}
+.card-label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:.5rem}
+.slider-row label{font-size:12px;color:#444;width:220px;flex-shrink:0}
+.slider-row input[type=range]{flex:1;accent-color:#1D9E75}
+.slider-val{font-size:12px;font-weight:500;color:#0F6E56;width:80px;text-align:right}
+.result-num{font-size:26px;font-weight:500;margin-bottom:.2rem}
+.result-label{font-size:11px;color:#888;line-height:1.4}
+.c-teal{color:#0F6E56}.c-amber{color:#854F0B}.c-purple{color:#534AB7}
+.breakdown{margin-bottom:1.25rem}
+.breakdown-row{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #f0f0f0;font-size:12px}
+.breakdown-row:last-child{border-bottom:none}
+.breakdown-label{color:#555}
+.breakdown-val{font-weight:500;color:#1a1a1a}
+.insight{background:#E1F5EE;border-left:3px solid #1D9E75;border-radius:0 8px 8px 0;padding:.75rem 1rem;font-size:12px;color:#085041;line-height:1.5;margin-bottom:1rem}
+.warning{background:#FAEEDA;border-left:3px solid #EF9F27;border-radius:0 8px 8px 0;padding:.75rem 1rem;font-size:12px;color:#633806;line-height:1.5;margin-bottom:1rem}
+.section-label{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.06em;margin:0 0 .75rem;padding-bottom:.4rem;border-bottom:1px solid #ebebeb}
+.breakeven-card{background:#F2FBF7;border:1px solid #1D9E75;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem}
+.be-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:.3rem 0}
+.be-label{color:#444}
+.be-val{font-weight:500;color:#0F6E56}
+</style>
+</head>
+<body>
+
+<h2>PibuLant Revenue Calculator</h2>
+<p class="sub">Based on real model: Free analysis → per-order → subscription · avg order ₩8,500 · subscription ₩9,900/mo</p>
+
+<div class="scenario-tabs">
+  <button class="tab" onclick="setScenario('conservative')" id="tab-cons">😐 Conservative</button>
+  <button class="tab active-real" onclick="setScenario('realistic')" id="tab-real">✅ Realistic</button>
+  <button class="tab" onclick="setScenario('optimistic')" id="tab-opt">🚀 Optimistic</button>
+</div>
+
+<div class="section-label">Manual adjustment</div>
+<div class="card" style="margin-bottom:1.25rem">
+  <div class="slider-row">
+    <label>Total registered users (Month 12)</label>
+    <input type="range" min="100" max="10000" step="100" id="sl-users" oninput="calc()">
+    <span class="slider-val" id="v-users">—</span>
+  </div>
+  <div class="slider-row">
+    <label>Conversion rate to first purchase</label>
+    <input type="range" min="5" max="50" step="1" id="sl-conv" oninput="calc()">
+    <span class="slider-val" id="v-conv">—</span>
+  </div>
+  <div class="slider-row">
+    <label>Avg. orders per month (per buyer)</label>
+    <input type="range" min="1" max="4" step="0.5" id="sl-orders" oninput="calc()">
+    <span class="slider-val" id="v-orders">—</span>
+  </div>
+  <div class="slider-row">
+    <label>Subscription upgrade rate</label>
+    <input type="range" min="5" max="40" step="1" id="sl-sub" oninput="calc()">
+    <span class="slider-val" id="v-sub">—</span>
+  </div>
+</div>
+
+<div class="section-label">Results — Month 12</div>
+<div class="grid3">
+  <div class="card">
+    <div class="card-label">Monthly Revenue (MRR)</div>
+    <div class="result-num c-teal" id="r-monthly">—</div>
+    <div class="result-label">Month 12 MRR</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Annual Revenue (ARR)</div>
+    <div class="result-num c-purple" id="r-annual">—</div>
+    <div class="result-label">Year 1 cumulative</div>
+  </div>
+  <div class="card">
+    <div class="card-label">LTV per Subscriber</div>
+    <div class="result-num c-amber" id="r-ltv">—</div>
+    <div class="result-label">If retained 12 months</div>
+  </div>
+</div>
+
+<div class="section-label">Revenue breakdown — Month 12</div>
+<div class="card breakdown">
+  <div class="breakdown-row"><span class="breakdown-label">Buyers (converted users)</span><span class="breakdown-val" id="b-buyers">—</span></div>
+  <div class="breakdown-row"><span class="breakdown-label">Product order revenue</span><span class="breakdown-val" id="b-order-rev">—</span></div>
+  <div class="breakdown-row"><span class="breakdown-label">Active subscribers</span><span class="breakdown-val" id="b-subs">—</span></div>
+  <div class="breakdown-row"><span class="breakdown-label">Subscription revenue</span><span class="breakdown-val" id="b-sub-rev">—</span></div>
+  <div class="breakdown-row" style="border-top:2px solid #1D9E75;margin-top:.25rem;padding-top:.5rem">
+    <span class="breakdown-label" style="font-weight:500">Total Month 12</span>
+    <span class="breakdown-val c-teal" id="b-total">—</span>
+  </div>
+</div>
+
+<div class="section-label">Break-even analysis</div>
+<div class="breakeven-card">
+  <div class="be-row"><span class="be-label">Estimated monthly costs (team + infra)</span><span class="be-val">~₩3,500,000</span></div>
+  <div class="be-row"><span class="be-label">Subscribers needed for break-even (sub only)</span><span class="be-val">354 users</span></div>
+  <div class="be-row"><span class="be-label">Buyers needed for break-even (orders only)</span><span class="be-val" id="be-buyers">—</span></div>
+  <div class="be-row"><span class="be-label">Current scenario status</span><span class="be-val" id="be-status">—</span></div>
+</div>
+
+<div id="insight-box"></div>
+
+<script>
+const scenarios = {
+  conservative:{users:500,conv:10,orders:1,sub:10},
+  realistic:{users:1500,conv:20,orders:1.5,sub:20},
+  optimistic:{users:5000,conv:30,orders:2,sub:30}
+};
+function setScenario(s){
+  const d=scenarios[s];
+  document.getElementById('sl-users').value=d.users;
+  document.getElementById('sl-conv').value=d.conv;
+  document.getElementById('sl-orders').value=d.orders;
+  document.getElementById('sl-sub').value=d.sub;
+  ['cons','real','opt'].forEach(t=>{document.getElementById('tab-'+t).className='tab'});
+  const map={conservative:'cons',realistic:'real',optimistic:'opt'};
+  const cls={conservative:'active-cons',realistic:'active-real',optimistic:'active-opt'};
+  document.getElementById('tab-'+map[s]).className='tab '+cls[s];
+  calc();
+}
+function fmt(n){
+  if(n>=1000000)return '₩'+(n/1000000).toFixed(1)+'M';
+  if(n>=10000)return '₩'+Math.round(n/10000)+'만';
+  return '₩'+n.toLocaleString();
+}
+function calc(){
+  const users=parseInt(document.getElementById('sl-users').value);
+  const conv=parseInt(document.getElementById('sl-conv').value)/100;
+  const orders=parseFloat(document.getElementById('sl-orders').value);
+  const subRate=parseInt(document.getElementById('sl-sub').value)/100;
+  document.getElementById('v-users').textContent=users.toLocaleString()+' users';
+  document.getElementById('v-conv').textContent=(conv*100)+'%';
+  document.getElementById('v-orders').textContent=orders+'x';
+  document.getElementById('v-sub').textContent=(subRate*100)+'%';
+  const avgOrder=8500,subPrice=9900,monthlyFee=3500000;
+  const buyers=Math.round(users*conv);
+  const subs=Math.round(buyers*subRate);
+  const orderRev=Math.round(buyers*orders*avgOrder);
+  const subRev=Math.round(subs*subPrice);
+  const totalMonthly=orderRev+subRev;
+  const annualRev=Math.round(totalMonthly*12*0.5);
+  const ltv=Math.round(subPrice*12+orders*avgOrder*12);
+  document.getElementById('r-monthly').textContent=fmt(totalMonthly);
+  document.getElementById('r-annual').textContent=fmt(annualRev);
+  document.getElementById('r-ltv').textContent=fmt(ltv);
+  document.getElementById('b-buyers').textContent=buyers.toLocaleString()+' users';
+  document.getElementById('b-order-rev').textContent=fmt(orderRev);
+  document.getElementById('b-subs').textContent=subs.toLocaleString()+' users';
+  document.getElementById('b-sub-rev').textContent=fmt(subRev);
+  document.getElementById('b-total').textContent=fmt(totalMonthly);
+  const beB=Math.ceil(monthlyFee/(orders*avgOrder));
+  document.getElementById('be-buyers').textContent=beB+' users';
+  const box=document.getElementById('insight-box');
+  if(totalMonthly>=monthlyFee){
+    document.getElementById('be-status').textContent='✅ Break-even reached';
+    document.getElementById('be-status').style.color='#0F6E56';
+    box.innerHTML=`<div class="insight"><strong>✅ This scenario passes break-even.</strong> With ${buyers.toLocaleString()} buyers and ${subs.toLocaleString()} subscribers, Month 12 MRR = ${fmt(totalMonthly)} — above monthly costs of ~₩3.5M.</div>`;
+  } else {
+    const gap=monthlyFee-totalMonthly;
+    document.getElementById('be-status').textContent='⚠️ Below break-even';
+    document.getElementById('be-status').style.color='#854F0B';
+    box.innerHTML=`<div class="warning"><strong>⚠️ This scenario is ${fmt(gap)} below break-even.</strong> Increase user count or conversion rate — or rely on funding until revenue grows.</div>`;
+  }
+}
+setScenario('realistic');
+</script>
+</body>
+</html>
